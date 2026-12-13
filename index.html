@@ -63,7 +63,7 @@
 </div>
 <script>
 (() => {
-  const socket = io();
+  const socket = io("https://seka-live.onrender.com");
   const $ = id => document.getElementById(id);
   let myName = "", isHost = false, room = null, localTracks = [], livekitUrl = "";
   const chatLog = $("chatLog");
@@ -84,7 +84,7 @@
     $("joinModal").classList.add("hidden");
   }
   async function getToken(name, role, password="") {
-    const response = await fetch("/api/token", {
+    const response = await fetch("https://seka-live.onrender.com/api/token", {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name, role, adminPassword:password})
     });
