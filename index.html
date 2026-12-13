@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Armenian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://seka-live.onrender.com/socket.io/socket.io.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#1b2a40;--line:#2b3b52;--muted:#9aabc1;--text:#f4f7fb;--blue:#3978f6;--green:#16a36a;--red:#ef4444}
@@ -63,7 +63,8 @@
 </div>
 <script>
 (() => {
-  const socket = io("https://seka-live.onrender.com");
+  const API_URL = "https://seka-live.onrender.com";
+  const socket = io(API_URL);
   const $ = id => document.getElementById(id);
   let myName = "", isHost = false, room = null, localTracks = [], livekitUrl = "";
   const chatLog = $("chatLog");
@@ -83,22 +84,47 @@
     socket.emit("join-chat", name);
     $("joinModal").classList.add("hidden");
   }
+
+  const configReady = fetch(`${API_URL}/api/config`)
+    .then(async response => {
+      if (!response.ok) throw new Error("Սերվերի կարգավորումները չհաջողվեց ստանալ։");
+      const config = await response.json();
+      livekitUrl = config.livekitUrl || "";
+      return config;
+    });
+
   async function getToken(name, role, password="") {
-    const response = await fetch("https://seka-live.onrender.com/api/token", {
-      method:"POST", headers:{"Content-Type":"application/json"},
+    const response = await fetch(`${API_URL}/api/token`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name, role, adminPassword:password})
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Սխալ տեղի ունեցավ։");
     return data;
   }
+
   async function joinRoom(name, role, password="") {
+    await configReady;
+    if (!livekitUrl) throw new Error("LIVE հեռարձակումը կարգավորված չէ։ Սերվերում ավելացրու LiveKit-ի տվյալները։");
     const data = await getToken(name, role, password);
     room = new LivekitClient.Room({ adaptiveStream:true, dynacast:true });
+
+    room.on(LivekitClient.RoomEvent.TrackSubscribed, track => {
+      if (track.kind === "video") {
+        track.attach($("remoteVideo"));
+        $("remoteVideo").classList.remove("hidden");
+        $("placeholder").classList.add("hidden");
+      }
+      if (track.kind === "audio") track.attach();
+    });
+    room.on(LivekitClient.RoomEvent.TrackUnsubscribed, track => track.detach());
+
     await room.connect(livekitUrl, data.token);
+
     if (role === "host") {
       isHost = true;
-      socket.emit("host-authenticated");
+      socket.emit("host-authenticated", password);
       const tracks = await LivekitClient.createLocalTracks({ audio:true, video:{ facingMode:"environment" } });
       localTracks = tracks;
       for (const track of tracks) {
@@ -114,50 +140,45 @@
       $("hostTools").classList.remove("hidden");
       socket.emit("host-live-state", {live:true});
       addMessage("Դու սկսել ես հեռարձակումը։","msg system");
-    } else {
-      room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
-        if (track.kind === "video") {
-          track.attach($("remoteVideo"));
-          $("remoteVideo").classList.remove("hidden");
-          $("placeholder").classList.add("hidden");
-        }
-        if (track.kind === "audio") track.attach();
-      });
-      room.on(LivekitClient.RoomEvent.TrackUnsubscribed, (track) => track.detach());
-      $("startBtn").classList.add("hidden");
     }
   }
 
-  fetch("/api/config").then(r=>r.json()).then(c=>{livekitUrl=c.livekitUrl;}).catch(()=>{});
-  $("joinForm").addEventListener("submit", e => {
+  $("joinForm").addEventListener("submit", async e => {
     e.preventDefault();
     const name = $("nameInput").value.trim();
-    if (name) joinChat(name);
+    if (!name) return;
+    joinChat(name);
+    try { await joinRoom(name, "viewer"); }
+    catch (err) { console.warn(err); addMessage(safe(err.message), "msg system"); }
   });
+
   $("adminOpen").addEventListener("click", () => $("adminModal").classList.remove("hidden"));
   $("adminCancel").addEventListener("click", () => $("adminModal").classList.add("hidden"));
   $("adminForm").addEventListener("submit", async e => {
     e.preventDefault();
     const name=$("adminName").value.trim(), password=$("adminPassword").value;
     try {
-      if (!livekitUrl) throw new Error("LiveKit URL-ը դեռ կարգավորված չէ։");
       await joinRoom(name,"host",password);
       joinChat(name);
       $("adminModal").classList.add("hidden");
+      $("adminPassword").value = "";
     } catch(err) { alert(err.message); }
   });
+
   $("chatForm").addEventListener("submit", e => {
     e.preventDefault();
-    const input=$("chatInput"), text=input.value.trim();
+    const input=$("chatInput"), message=input.value.trim();
     if (!myName) { $("joinModal").classList.remove("hidden"); return; }
-    if (text) { socket.emit("chat-message",text); input.value=""; }
+    if (message) { socket.emit("chat-message",message); input.value=""; }
   });
+
   $("startBtn").addEventListener("click", () => $("adminModal").classList.remove("hidden"));
   $("stopBtn").addEventListener("click", async () => {
     socket.emit("host-live-state",{live:false});
     if (room) await room.disconnect();
-    localTracks.forEach(t=>t.stop());
+    localTracks.forEach(track=>track.stop());
     localTracks=[];
+    room=null;
     isHost=false;
     $("remoteVideo").classList.add("hidden");
     $("placeholder").classList.remove("hidden");
@@ -175,6 +196,8 @@
     const track=localTracks.find(t=>t.kind==="video");
     if(track){const enabled=track.isMuted; await track.mute(!enabled); $("cameraBtn").textContent=enabled?"Անջատել տեսախցիկը":"Միացնել տեսախցիկը";}
   });
+
+  socket.on("connect_error", () => addMessage("Չաթի սերվերին միանալ չհաջողվեց։ Փորձիր թարմացնել էջը։","msg system"));
   socket.on("chat-message", m => addMessage(`<b>${safe(m.name)}</b>: ${safe(m.text)} <span class="time">${safe(m.time)}</span>`));
   socket.on("chat-system", m => addMessage(safe(m.text),"msg system"));
   socket.on("live-state", state => {
@@ -187,14 +210,6 @@
       $("placeholder").querySelector("b").textContent="Հեռարձակումը դեռ չի սկսվել";
     }
   });
-  // If the page loads after the stream has begun, the viewer joins the room after entering a name.
-  const originalJoinChat=joinChat;
-  joinChat = async function(name) {
-    originalJoinChat(name);
-    try {
-      if (livekitUrl && !room) await joinRoom(name,"viewer");
-    } catch(err) { console.warn(err); }
-  };
 })();
 </script>
 </body>
