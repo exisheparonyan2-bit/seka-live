@@ -1,415 +1,339 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hy">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>SEKA LIVE</title>
 
-<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script src="https://seka-live.onrender.com/socket.io/socket.io.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 
 <style>
+:root {
+  color-scheme: dark;
+  --bg:#0b1220;
+  --panel:#121d2e;
+  --line:#2b3b52;
+  --muted:#a8b7ca;
+  --text:#f4f7fb;
+  --blue:#3978f6;
+  --red:#d9364d;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
-header{padding:18px;background:#172338;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.logo{font-size:25px;font-weight:bold;color:#40d9ff}
-a{color:#40d9ff;text-decoration:none}
-main{max-width:900px;margin:auto;padding:16px}
-.card{background:#1a2940;border:1px solid #30415b;border-radius:15px;padding:16px;margin-bottom:15px}
-input,button{padding:12px;border-radius:9px;border:0;font-size:15px}
-input{background:#0e1929;color:white;border:1px solid #40516b;width:100%;margin:6px 0}
-button{background:#168bdb;color:white;font-weight:bold;cursor:pointer;margin:4px}
-button.red{background:#d83d50}
-button.gray{background:#43536a}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.row input{flex:1;min-width:130px}
+body{
+  margin:0;
+  background:radial-gradient(ellipse at top,#172844,#0b1220 65%);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+.wrap{max-width:1250px;margin:auto;padding:14px}
+.top{
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:14px;
+}
+.brand{font-size:24px;font-weight:900}
+.brand span{color:#79a8ff}
+.telegram{color:#9fc0ff;text-decoration:none;font-size:13px}
+.pill{
+  border:1px solid var(--line);border-radius:30px;
+  padding:8px 12px;color:var(--muted);font-size:12px
+}
+.pill.live{color:#ffaaaa;border-color:#a33}
+.hero{
+  display:grid;
+  grid-template-columns:minmax(0,1.8fr) minmax(260px,.7fr);
+  gap:13px;
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+}
+.head{
+  display:flex;justify-content:space-between;
+  align-items:center;padding:14px;
+  border-bottom:1px solid var(--line)
+}
+h1,h2,h3{margin:0}
+h1{font-size:18px}
+h2{font-size:16px}
+h3{font-size:14px}
+.videoBox{
+  width:100%;
+  min-height:300px;
+  height:min(65vh,650px);
+  background:#050a12;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+video{
+  width:100%;height:100%;
+  object-fit:contain;background:#050a12;
+}
+.placeholder{
+  text-align:center;padding:20px;color:var(--muted)
+}
+.placeholder .symbol{font-size:48px;margin-bottom:12px}
+.controls{
+  padding:12px;display:flex;gap:8px;flex-wrap:wrap
+}
+button{
+  border:0;border-radius:10px;padding:11px 14px;
+  background:var(--blue);color:white;
+  font-size:13px;font-weight:bold;cursor:pointer
+}
+button.secondary{background:#26374f}
+button.danger{background:var(--red)}
+button:disabled{opacity:.5}
+.side{display:flex;flex-direction:column;min-height:0}
+.chatLog{
+  height:230px;overflow-y:auto;padding:12px;
+  display:flex;flex-direction:column;gap:9px
+}
+.msg{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.msg.system{font-size:12px;color:var(--muted)}
+.msg b{color:#9fc0ff}
+.chatForm{display:flex;gap:7px;padding:10px;border-top:1px solid var(--line)}
+input{
+  width:100%;min-width:0;padding:12px;
+  border:1px solid var(--line);border-radius:10px;
+  background:#0b1728;color:white;font-size:14px
+}
+.chatForm button{white-space:nowrap}
+.notice{font-size:12px;color:var(--muted);line-height:1.5}
+.section{margin-top:14px;padding:15px}
 .hidden{display:none!important}
-.small{color:#a9b8ca;font-size:13px;overflow-wrap:anywhere}
-#messages{height:220px;overflow-y:auto;background:#0d1726;padding:10px;border-radius:10px}
-.msg{padding:8px;border-bottom:1px solid #27364c;overflow-wrap:anywhere}
-#videoArea{min-height:220px;background:#080e18;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;overflow:hidden;padding:8px}
-.videoBox{width:100%;max-width:600px}
-video{width:100%;max-height:420px;object-fit:contain;background:#000;border-radius:10px}
-.status{color:#57e49b;font-weight:bold}
+.modal{
+  position:fixed;inset:0;background:#000c;
+  z-index:10;display:flex;align-items:center;
+  justify-content:center;padding:14px
+}
+.dialog{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:20px;
+  width:min(520px,100%);max-height:90vh;overflow:auto
+}
+.dialog h2{margin-bottom:9px}
+.dialog p{color:var(--muted);font-size:13px;line-height:1.5}
+.field{margin:13px 0}
+.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.full{width:100%;margin-top:8px}
+.person{
+  padding:10px;margin:8px 0;
+  background:#0b1728;border:1px solid var(--line);
+  border-radius:11px;font-size:13px
+}
+.personName{font-weight:bold;margin-bottom:7px}
+.personActions{display:flex;gap:6px;flex-wrap:wrap}
+.personActions button{padding:8px 10px;font-size:11px}
+.adminTag{color:#9fc0ff}
+.ownerTag{color:#ffcf75}
+.viewerTag{color:#b6c4d6}
+.count{color:var(--muted);font-size:12px}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+@media(max-width:800px){
+  .wrap{padding:10px}
+  .hero{grid-template-columns:1fr}
+  .videoBox{height:55vh;min-height:260px}
+  .chatLog{height:190px}
+  .brand{font-size:20px}
+}
 </style>
 </head>
 
 <body>
-<header>
-  <div class="logo">🔴 SEKA LIVE</div>
-  <a href="https://t.me/sekalive007" target="_blank">@sekalive007 Telegram</a>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">♠ SEKA <span>LIVE</span></div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <a class="telegram" href="https://t.me/sekalive007" target="_blank">✈ @sekalive007</a>
+    <div id="livePill" class="pill">● OFFLINE</div>
+  </div>
 </header>
 
-<main>
+<main class="hero">
 
-<section class="card" id="loginBox">
-  <h2>Մուտք SEKA LIVE</h2>
-  <input id="name" placeholder="Քո անունը" maxlength="24">
-  <input id="password" type="password" placeholder="HOST գաղտնաբառ">
-  <div class="row">
-    <button onclick="joinAsViewer()">Մուտք որպես դիտող</button>
-    <button onclick="joinAsHost()">Մուտք որպես HOST</button>
+<section class="panel">
+  <div class="head">
+    <h1>Ուղիղ հեռարձակում</h1>
+    <span class="count">SEKA LIVE</span>
   </div>
-  <p class="small">Դիտելու համար գաղտնաբառ պետք չէ։</p>
-  <p id="loginError" style="color:#ff7373"></p>
-</section>
 
-<section class="card hidden" id="liveBox">
-  <h2>🔴 SEKA LIVE <span id="liveStatus" class="status"></span></h2>
-  <div id="videoArea">Սպասում ենք հեռարձակմանը...</div>
-  <p id="hostInfo" class="small"></p>
-  <p class="small">Քո User ID-ն՝ <b id="myId"></b></p>
-  <div class="row">
-    <button id="cameraBtn" class="hidden" onclick="toggleCamera()">📷 Camera</button>
-    <button id="micBtn" class="hidden" onclick="toggleMic()">🎤 Microphone</button>
-    <button id="startBtn" class="hidden" onclick="startLive()">🔴 Սկսել LIVE</button>
-    <button id="stopBtn" class="hidden red" onclick="stopLive()">Ավարտել LIVE</button>
-    <button class="gray" onclick="leaveRoom()">Դուրս գալ</button>
+  <div class="videoBox">
+    <div id="placeholder" class="placeholder">
+      <div class="symbol">📹</div>
+      <b id="placeholderText">Հեռարձակումը դեռ չի սկսվել</b>
+      <p class="notice">Երբ HOST-ը միացնի LIVE-ը, այստեղ կտեսնես հեռարձակումը։</p>
+    </div>
+    <video id="remoteVideo" autoplay playsinline class="hidden"></video>
   </div>
-</section>
 
-<section class="card hidden" id="chatBox">
-  <h3>💬 Ընդհանուր չաթ</h3>
-  <div id="messages"></div>
-  <div class="row">
-    <input id="chatInput" placeholder="Գրիր հաղորդագրություն..." maxlength="500">
-    <button onclick="sendMessage()">Ուղարկել</button>
+  <div class="controls">
+    <button id="startBtn" class="hidden">Սկսել LIVE-ը</button>
+    <button id="stopBtn" class="danger hidden">Ավարտել LIVE-ը</button>
+    <button id="micBtn" class="secondary hidden">Անջատել ձայնը</button>
+    <button id="cameraBtn" class="secondary hidden">Անջատել տեսախցիկը</button>
+    <button id="manageBtn" class="secondary hidden">HOST-ի կառավարում</button>
+    <button id="moderateBtn" class="secondary hidden">Մասնակիցների կառավարում</button>
   </div>
 </section>
 
-<section class="card hidden" id="adminBox">
-  <h3>👑 Ադմինների կառավարում</h3>
-  <input id="adminUserId" placeholder="Մասնակցի User ID">
-  <div class="row">
-    <button onclick="addAdmin()">Նշանակել ադմին</button>
-    <button class="red" onclick="removeAdmin()">Հեռացնել ադմինին</button>
+<section class="panel side">
+  <div class="head">
+    <h2>💬 Ընդհանուր չաթ</h2>
+    <span class="count">Ուղիղ</span>
   </div>
-  <button class="gray" onclick="loadAdmins()">Թարմացնել ադմինների ցուցակը</button>
-  <p id="adminsList" class="small"></p>
-</section>
-
-<section class="card hidden" id="moderationBox">
-  <h3>🛡️ Մասնակցի արգելափակում</h3>
-  <input id="banUserId" placeholder="Մասնակցի User ID">
-  <button class="red" onclick="banUser()">Արգելափակել մասնակցին</button>
-  <p id="adminMessage" class="small"></p>
+  <div id="chatLog" class="chatLog">
+    <div class="msg system">Մուտք գործիր՝ չաթին միանալու համար։</div>
+  </div>
+  <form id="chatForm" class="chatForm">
+    <input id="chatInput" maxlength="500" placeholder="Գրիր հաղորդագրություն..." autocomplete="off">
+    <button type="submit">Ուղարկել</button>
+  </form>
 </section>
 
 </main>
 
+<section class="panel section">
+  <h3>SEKA LIVE</h3>
+  <p class="notice">Մասնակիցները կարող են դիտել հեռարձակումը և գրել ընդհանուր չաթում։</p>
+</section>
+</div>
+
+<!-- Մասնակցի մուտք -->
+<div id="joinModal" class="modal">
+  <div class="dialog">
+    <h2>Բարի գալուստ SEKA LIVE</h2>
+    <p>Մուտքագրիր անունդ՝ LIVE դիտելու և չաթին միանալու համար։</p>
+    <form id="joinForm">
+      <div class="field">
+        <label>Քո անունը</label>
+        <input id="nameInput" maxlength="24" required placeholder="Քո անունը">
+      </div>
+      <button class="full" type="submit">Մուտք գործել</button>
+    </form>
+    <hr>
+    <button id="adminOpen" class="secondary full">Ես եմ գլխավոր HOST-ը</button>
+  </div>
+</div>
+
+<!-- HOST մուտք -->
+<div id="adminModal" class="modal hidden">
+  <div class="dialog">
+    <h2>Գլխավոր HOST-ի մուտք</h2>
+    <form id="adminForm">
+      <div class="field">
+        <label>Անուն</label>
+        <input id="adminName" maxlength="24" required>
+      </div>
+      <div class="field">
+        <label>Գաղտնաբառ</label>
+        <input id="adminPassword" type="password" required>
+      </div>
+      <button class="full" type="submit">Մուտք գործել որպես HOST</button>
+    </form>
+    <button id="adminCancel" class="secondary full">Փակել</button>
+  </div>
+</div>
+
+<!-- HOST-ի վահանակ -->
+<div id="manageModal" class="modal hidden">
+  <div class="dialog">
+    <h2>Գլխավոր HOST-ի կառավարում</h2>
+    <p>Այստեղ կարող ես LIVE-ում գտնվող մարդկանց ադմին նշանակել կամ հեռացնել ադմինությունից։</p>
+
+    <h3>LIVE-ում գտնվող մասնակիցներ</h3>
+    <div id="hostParticipants"></div>
+
+    <hr>
+    <h3>Նշանակված ադմիններ</h3>
+    <div id="hostAdmins"></div>
+
+    <button id="manageRefresh" class="secondary full">Թարմացնել ցանկը</button>
+    <button id="manageClose" class="secondary full">Փակել</button>
+  </div>
+</div>
+
+<!-- Ադմինի և HOST-ի մոդերացիա -->
+<div id="moderateModal" class="modal hidden">
+  <div class="dialog">
+    <h2>Մասնակիցների կառավարում</h2>
+    <p>Կարող ես սովորական մասնակցին հեռացնել LIVE-ից կամ արգելափակել։ Ադմիններին և գլխավոր HOST-ին այս գործողությունները չեն վերաբերում։</p>
+    <div id="moderateParticipants"></div>
+    <button id="moderateRefresh" class="secondary full">Թարմացնել ցանկը</button>
+    <button id="moderateClose" class="secondary full">Փակել</button>
+  </div>
+</div>
+
 <script>
-const API_URL = "https://seka-live.onrender.com";
+(() => {
+"use strict";
 
-let socket = null;
-let room = null;
-let sessionId = null;
-let myRole = "viewer";
-let cameraOn = false;
-let micOn = false;
-
-let myUserId = localStorage.getItem("seka_user_id");
-
-if (!myUserId) {
-  myUserId = crypto.randomUUID();
-  localStorage.setItem("seka_user_id", myUserId);
-}
-
+const API = "https://seka-live.onrender.com";
 const $ = id => document.getElementById(id);
 
-function show(id) {
-  $(id).classList.remove("hidden");
+const socket = io(API);
+
+let userId = localStorage.getItem("sekaUserId");
+
+if (!userId) {
+  userId = crypto.randomUUID
+    ? crypto.randomUUID()
+    : String(Date.now()) + Math.random();
+
+  localStorage.setItem("sekaUserId", userId);
 }
 
-function hide(id) {
-  $(id).classList.add("hidden");
+let myName = "";
+let sessionId = "";
+let role = "viewer";
+let room = null;
+let localTracks = [];
+let livekitUrl = "";
+let liveNow = false;
+
+const chatLog = $("chatLog");
+
+function safe(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
 }
 
-function joinAsViewer() {
-  connect("viewer");
+function message(text, type = "msg") {
+  const el = document.createElement("div");
+  el.className = type;
+  el.textContent = text;
+  chatLog.appendChild(el);
+  chatLog.scrollTop = chatLog.scrollHeight;
 }
 
-function joinAsHost() {
-  connect("host");
+function headers() {
+  return {
+    "Content-Type":"application/json",
+    "X-Seka-Session":sessionId
+  };
 }
 
-async function connect(role) {
-  const name = $("name").value.trim();
-
-  if (!name) {
-    $("loginError").textContent = "Գրիր քո անունը։";
-    return;
-  }
-
-  $("loginError").textContent = "Միանում ենք...";
-
-  try {
-    const response = await fetch(API_URL + "/api/token", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({
-        name,
-        role,
-        adminPassword: $("password").value,
-        userId: myUserId
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Մուտքը չհաջողվեց։");
-    }
-
-    sessionId = data.sessionId;
-    myRole = data.role;
-
-    socket = io(API_URL);
-
-    socket.on("connect", () => {
-      socket.emit("authenticate-session", sessionId);
-      socket.emit("join-chat");
-    });
-
-    socket.on("connect_error", () => {
-      $("adminMessage").textContent = "Չաթի կապի սխալ։";
-    });
-
-    socket.on("auth-error", message => alert(message));
-
-    socket.on("chat-message", addChatMessage);
-
-    socket.on("chat-system", data => {
-      addChatMessage({
-        name: "SEKA LIVE",
-        text: data.text,
-        time: ""
-      });
-    });
-
-    socket.on("live-state", state => {
-      $("liveStatus").textContent = state.live
-        ? "● LIVE"
-        : "LIVE-ը ավարտված է";
-
-      $("hostInfo").textContent = state.live
-        ? "Հեռարձակող՝ " + state.hostName
-        : "Այս պահին հեռարձակում չկա։";
-    });
-
-    await connectLiveKit(data.token);
-
-    hide("loginBox");
-    show("liveBox");
-    show("chatBox");
-
-    $("myId").textContent = myUserId;
-
-    if (myRole === "owner") {
-      show("adminBox");
-      show("moderationBox");
-      show("cameraBtn");
-      show("micBtn");
-      show("startBtn");
-      show("stopBtn");
-      loadAdmins();
-    }
-
-    if (myRole === "admin") {
-      show("moderationBox");
-    }
-
-  } catch (e) {
-    $("loginError").textContent = e.message;
-    if (socket) socket.disconnect();
-    socket = null;
-  }
-}
-
-async function connectLiveKit(token) {
-  if (!window.LivekitClient) {
-    throw new Error("LiveKit-ը չի բեռնվել։");
-  }
-
-  const config = await fetch(API_URL + "/api/config").then(r => r.json());
-
-  if (!config.livekitUrl) {
-    throw new Error("LiveKit URL-ը բացակայում է։");
-  }
-
-  room = new LivekitClient.Room();
-
-  room.on(
-    LivekitClient.RoomEvent.TrackSubscribed,
-    (track, publication, participant) => {
-      const element = track.attach();
-      element.autoplay = true;
-      element.playsInline = true;
-
-      const box = document.createElement("div");
-      box.className = "videoBox";
-      box.dataset.track = publication.trackSid;
-      box.appendChild(element);
-
-      $("videoArea").appendChild(box);
-    }
-  );
-
-  room.on(
-    LivekitClient.RoomEvent.TrackUnsubscribed,
-    (track, publication) => {
-      track.detach().forEach(element => element.remove());
-
-      const box = document.querySelector(
-        '[data-track="' + publication.trackSid + '"]'
-      );
-
-      if (box) box.remove();
-    }
-  );
-
-  await room.connect(config.livekitUrl, token);
-}
-
-function addChatMessage(message) {
-  const div = document.createElement("div");
-  div.className = "msg";
-
-  const strong = document.createElement("b");
-  strong.textContent = message.name + ": ";
-
-  const span = document.createElement("span");
-  span.textContent = message.text;
-
-  div.appendChild(strong);
-  div.appendChild(span);
-
-  if (message.time) {
-    const time = document.createElement("small");
-    time.className = "small";
-    time.textContent = " " + message.time;
-    div.appendChild(time);
-  }
-
-  $("messages").appendChild(div);
-  $("messages").scrollTop = $("messages").scrollHeight;
-}
-
-function sendMessage() {
-  const text = $("chatInput").value.trim();
-
-  if (!text || !socket) return;
-
-  socket.emit("chat-message", text);
-  $("chatInput").value = "";
-}
-
-async function startLive() {
-  if (!room || myRole !== "owner") return;
-
-  try {
-    await room.localParticipant.setCameraEnabled(true);
-    await room.localParticipant.setMicrophoneEnabled(true);
-
-    cameraOn = true;
-    micOn = true;
-
-    const publication = room.localParticipant.getTrackPublication(
-      LivekitClient.Track.Source.Camera
-    );
-
-    if (publication && publication.track) {
-      const element = publication.track.attach();
-      element.autoplay = true;
-      element.playsInline = true;
-
-      const box = document.createElement("div");
-      box.className = "videoBox";
-      box.id = "localVideo";
-      box.appendChild(element);
-
-      $("videoArea").appendChild(box);
-    }
-
-    socket.emit("host-live-state", {live:true});
-
-  } catch (e) {
-    alert("Տեսախցիկի կամ խոսափողի սխալ։ " + e.message);
-  }
-}
-
-async function stopLive() {
-  if (!room || myRole !== "owner") return;
-
-  await room.localParticipant.setCameraEnabled(false);
-  await room.localParticipant.setMicrophoneEnabled(false);
-
-  cameraOn = false;
-  micOn = false;
-
-  const localVideo = $("localVideo");
-  if (localVideo) localVideo.remove();
-
-  socket.emit("host-live-state", {live:false});
-}
-
-async function toggleCamera() {
-  if (!room || myRole !== "owner") return;
-
-  try {
-    cameraOn = !cameraOn;
-    await room.localParticipant.setCameraEnabled(cameraOn);
-
-    const publication = room.localParticipant.getTrackPublication(
-      LivekitClient.Track.Source.Camera
-    );
-
-    const old = $("localVideo");
-    if (old) old.remove();
-
-    if (cameraOn && publication && publication.track) {
-      const element = publication.track.attach();
-      element.autoplay = true;
-      element.playsInline = true;
-
-      const box = document.createElement("div");
-      box.className = "videoBox";
-      box.id = "localVideo";
-      box.appendChild(element);
-
-      $("videoArea").appendChild(box);
-    }
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function toggleMic() {
-  if (!room || myRole !== "owner") return;
-
-  try {
-    micOn = !micOn;
-    await room.localParticipant.setMicrophoneEnabled(micOn);
-    $("micBtn").textContent = micOn
-      ? "🎤 Microphone ON"
-      : "🔇 Microphone OFF";
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function adminRequest(url, method, body) {
-  const response = await fetch(API_URL + url, {
-    method,
+async function request(path, options = {}) {
+  const response = await fetch(API + path, {
+    ...options,
     headers: {
-      "Content-Type": "application/json",
-      "X-Seka-Session": sessionId
-    },
-    body: body ? JSON.stringify(body) : undefined
+      ...headers(),
+      ...(options.headers || {})
+    }
   });
 
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(data.error || "Գործողությունը չհաջողվեց։");
@@ -418,86 +342,615 @@ async function adminRequest(url, method, body) {
   return data;
 }
 
-async function addAdmin() {
-  try {
-    const userId = $("adminUserId").value.trim();
+function getLiveKit() {
+  const LK = window.LivekitClient || window.LiveKitClient;
 
-    if (!userId) throw new Error("Գրիր User ID-ն։");
+  if (!LK || !LK.Room) {
+    throw new Error("LiveKit ծրագիրը չբեռնվեց։ Թարմացրու էջը։");
+  }
 
-    await adminRequest("/api/admins", "POST", {userId});
+  return LK;
+}
 
-    $("adminMessage").textContent = "Ադմինը նշանակվեց։";
-    loadAdmins();
-  } catch (e) {
-    $("adminMessage").textContent = e.message;
+async function loadConfig() {
+  const response = await fetch(API + "/api/config");
+  if (!response.ok) throw new Error("Սերվերը չի պատասխանում։");
+
+  const data = await response.json();
+  livekitUrl = data.livekitUrl;
+
+  if (!livekitUrl) {
+    throw new Error("LiveKit-ի հասցեն կարգավորված չէ։");
   }
 }
 
-async function removeAdmin() {
-  try {
-    const userId = $("adminUserId").value.trim();
+async function getToken(name, requestedRole, password = "") {
+  const response = await fetch(API + "/api/token", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      name,
+      role:requestedRole,
+      adminPassword:password,
+      userId
+    })
+  });
 
-    if (!userId) throw new Error("Գրիր User ID-ն։");
+  const data = await response.json();
 
-    await adminRequest(
-      "/api/admins/" + encodeURIComponent(userId),
-      "DELETE"
-    );
-
-    $("adminMessage").textContent = "Ադմինը հեռացվեց։";
-    loadAdmins();
-  } catch (e) {
-    $("adminMessage").textContent = e.message;
+  if (!response.ok) {
+    throw new Error(data.error || "Մուտքը չհաջողվեց։");
   }
+
+  return data;
 }
 
-async function loadAdmins() {
-  try {
-    const data = await adminRequest("/api/admins", "GET");
+function setRole(newRole) {
+  role = newRole;
 
-    $("adminsList").textContent =
-      "Ադմինների User ID-ներ՝ " + data.admins.join(", ");
-  } catch (e) {
-    $("adminsList").textContent = e.message;
-  }
+  $("startBtn").classList.toggle("hidden", role !== "owner");
+  $("manageBtn").classList.toggle("hidden", role !== "owner");
+
+  const canModerate = role === "owner" || role === "admin";
+  $("moderateBtn").classList.toggle("hidden", !canModerate);
 }
 
-async function banUser() {
-  try {
-    const userId = $("banUserId").value.trim();
-
-    if (!userId) throw new Error("Գրիր մասնակցի User ID-ն։");
-
-    await adminRequest("/api/ban", "POST", {userId});
-
-    $("adminMessage").textContent = "Մասնակիցն արգելափակվեց։";
-  } catch (e) {
-    $("adminMessage").textContent = e.message;
-  }
+function authenticate(data) {
+  sessionId = data.sessionId;
+  setRole(data.role);
+  socket.emit("authenticate-session", sessionId);
 }
 
-async function leaveRoom() {
-  try {
-    if (room) {
-      await room.disconnect();
-      room = null;
+function showVideo() {
+  $("remoteVideo").classList.remove("hidden");
+  $("placeholder").classList.add("hidden");
+}
+
+function hideVideo(text) {
+  $("remoteVideo").classList.add("hidden");
+  $("placeholder").classList.remove("hidden");
+  $("placeholderText").textContent = text;
+}
+
+async function createRoom(token, owner = false) {
+  const LK = getLiveKit();
+
+  room = new LK.Room({
+    adaptiveStream:true,
+    dynacast:true
+  });
+
+  room.on(LK.RoomEvent.TrackSubscribed, track => {
+    if (track.kind === "video") {
+      track.attach($("remoteVideo"));
+      showVideo();
     }
 
-    if (socket) {
-      socket.disconnect();
-      socket = null;
+    if (track.kind === "audio") {
+      const audioElement = track.attach();
+      document.body.appendChild(audioElement);
+    }
+  });
+
+  room.on(LK.RoomEvent.TrackUnsubscribed, track => {
+    track.detach();
+  });
+
+  room.on(LK.RoomEvent.Disconnected, () => {
+    if (!owner) hideVideo("Հեռարձակումը դադարեցվել է։");
+  });
+
+  await room.connect(livekitUrl, token);
+}
+
+async function connectViewer(name) {
+  await loadConfig();
+
+  const data = await getToken(name, "viewer");
+  authenticate(data);
+
+  await createRoom(data.token, false);
+}
+
+async function connectOwner(name, password) {
+  await loadConfig();
+
+  const data = await getToken(name, "host", password);
+
+  if (data.role !== "owner") {
+    throw new Error("Դու չես ճանաչվել որպես գլխավոր HOST։");
+  }
+
+  authenticate(data);
+
+  await createRoom(data.token, true);
+
+  $("stopBtn").classList.remove("hidden");
+  $("micBtn").classList.remove("hidden");
+  $("cameraBtn").classList.remove("hidden");
+
+  message("Գլխավոր HOST-ը միացավ։");
+}
+
+async function startLive() {
+  if (role !== "owner" || !room) return;
+
+  try {
+    const LK = getLiveKit();
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Այս դիտարկիչում տեսախցիկը հասանելի չէ։");
     }
 
-    location.reload();
+    const tracks = await LK.createLocalTracks({
+      audio:true,
+      video:{facingMode:"user"}
+    });
+
+    localTracks = tracks;
+
+    for (const track of tracks) {
+      await room.localParticipant.publishTrack(track);
+
+      if (track.kind === "video") {
+        track.attach($("remoteVideo"));
+        showVideo();
+      }
+    }
+
+    liveNow = true;
+
+    $("startBtn").classList.add("hidden");
+    $("stopBtn").classList.remove("hidden");
+
+    socket.emit("host-live-state", {live:true});
+    message("LIVE-ը սկսվեց։");
+
+  } catch (error) {
+    alert("Տեսախցիկի կամ խոսափողի խնդիր։ " + error.message);
+  }
+}
+
+async function stopLive() {
+  if (role !== "owner") return;
+
+  socket.emit("host-live-state", {live:false});
+
+  for (const track of localTracks) {
+    try {
+      await room.localParticipant.unpublishTrack(track);
+      track.stop();
+    } catch (e) {}
+  }
+
+  localTracks = [];
+  liveNow = false;
+
+  $("remoteVideo").srcObject = null;
+  hideVideo("Հեռարձակումը ավարտվել է։");
+
+  $("stopBtn").classList.add("hidden");
+  $("micBtn").classList.add("hidden");
+  $("cameraBtn").classList.add("hidden");
+  $("startBtn").classList.remove("hidden");
+
+  message("LIVE-ը ավարտվեց։");
+}
+
+$("startBtn").onclick = startLive;
+$("stopBtn").onclick = stopLive;
+
+$("micBtn").onclick = async () => {
+  const track = localTracks.find(t => t.kind === "audio");
+  if (!track) return;
+
+  try {
+    if (track.isMuted) {
+      await track.unmute();
+      $("micBtn").textContent = "Անջատել ձայնը";
+    } else {
+      await track.mute();
+      $("micBtn").textContent = "Միացնել ձայնը";
+    }
   } catch (e) {
     alert(e.message);
   }
+};
+
+$("cameraBtn").onclick = async () => {
+  const track = localTracks.find(t => t.kind === "video");
+  if (!track) return;
+
+  try {
+    if (track.isMuted) {
+      await track.unmute();
+      $("cameraBtn").textContent = "Անջատել տեսախցիկը";
+    } else {
+      await track.mute();
+      $("cameraBtn").textContent = "Միացնել տեսախցիկը";
+    }
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+// Սովորական մասնակցի մուտք
+$("joinForm").onsubmit = async event => {
+  event.preventDefault();
+
+  const name = $("nameInput").value.trim();
+  if (!name) return;
+
+  try {
+    myName = name;
+
+    await connectViewer(name);
+
+    socket.emit("join-chat");
+
+    $("joinModal").classList.add("hidden");
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+// HOST մուտք
+$("adminOpen").onclick = () => {
+  $("adminModal").classList.remove("hidden");
+};
+
+$("adminCancel").onclick = () => {
+  $("adminModal").classList.add("hidden");
+};
+
+$("adminForm").onsubmit = async event => {
+  event.preventDefault();
+
+  const name = $("adminName").value.trim();
+  const password = $("adminPassword").value;
+
+  if (!name || !password) return;
+
+  try {
+    myName = name;
+
+    await connectOwner(name, password);
+
+    socket.emit("join-chat");
+
+    $("joinModal").classList.add("hidden");
+    $("adminModal").classList.add("hidden");
+
+    $("adminPassword").value = "";
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+// Չաթ
+$("chatForm").onsubmit = event => {
+  event.preventDefault();
+
+  const input = $("chatInput");
+  const text = input.value.trim();
+
+  if (!sessionId) {
+    $("joinModal").classList.remove("hidden");
+    return;
+  }
+
+  if (text) {
+    socket.emit("chat-message", text);
+    input.value = "";
+  }
+};
+
+socket.on("chat-message", data => {
+  const el = document.createElement("div");
+  el.className = "msg";
+
+  const name = document.createElement("b");
+  name.textContent = data.name + ": ";
+
+  const content = document.createTextNode(data.text);
+
+  el.append(name, content);
+  chatLog.appendChild(el);
+  chatLog.scrollTop = chatLog.scrollHeight;
+});
+
+socket.on("chat-system", data => {
+  message(data.text, "msg system");
+});
+
+socket.on("auth-error", text => {
+  message(text, "msg system");
+});
+
+socket.on("connect_error", () => {
+  message("Չաթի սերվերին միանալ չհաջողվեց։", "msg system");
+});
+
+socket.on("role-updated", data => {
+  setRole(data.role);
+  message(
+    data.role === "admin"
+      ? "Դու նշանակվել ես ադմին։"
+      : "Ադմինի իրավունքը հեռացվել է։",
+    "msg system"
+  );
+});
+
+// LIVE կարգավիճակ
+socket.on("live-state", state => {
+  liveNow = !!state.live;
+
+  $("livePill").textContent = state.live ? "● LIVE" : "● OFFLINE";
+  $("livePill").classList.toggle("live", !!state.live);
+
+  if (!state.live && role !== "owner") {
+    hideVideo("Հեռարձակումը դեռ չի սկսվել։");
+  }
+});
+
+// Մասնակիցների ցանկ
+let currentParticipants = [];
+
+socket.on("participants-update", participants => {
+  currentParticipants = participants || [];
+
+  if (!$("manageModal").classList.contains("hidden")) {
+    renderHostPanel();
+  }
+
+  if (!$("moderateModal").classList.contains("hidden")) {
+    renderModerationPanel();
+  }
+});
+
+async function refreshParticipants() {
+  const data = await request("/api/participants");
+  currentParticipants = data.participants || [];
+  return currentParticipants;
 }
 
-$("chatInput").addEventListener("keydown", event => {
-  if (event.key === "Enter") sendMessage();
-});
-</script>
+async function refreshAdmins() {
+  const data = await request("/api/admins");
+  return data.admins || [];
+}
 
+function renderHostPanel() {
+  const box = $("hostParticipants");
+  box.replaceChildren();
+
+  $("hostAdmins").replaceChildren();
+
+  const admins = currentParticipants.filter(p => p.role === "admin");
+
+  if (!currentParticipants.length) {
+    box.textContent = "Այս պահին մասնակիցներ չկան։";
+  }
+
+  currentParticipants.forEach(person => {
+    const row = document.createElement("div");
+    row.className = "person";
+
+    const title = document.createElement("div");
+    title.className = "personName";
+    title.textContent = person.name + " ";
+
+    const tag = document.createElement("span");
+    tag.className =
+      person.role === "owner" ? "ownerTag" :
+      person.role === "admin" ? "adminTag" : "viewerTag";
+
+    tag.textContent =
+      person.role === "owner" ? "Գլխավոր HOST" :
+      person.role === "admin" ? "Ադմին" : "Մասնակից";
+
+    title.appendChild(tag);
+    row.appendChild(title);
+
+    if (person.role === "viewer") {
+      const actions = document.createElement("div");
+      actions.className = "personActions";
+
+      const promote = document.createElement("button");
+      promote.textContent = "Նշանակել ադմին";
+
+      promote.onclick = async () => {
+        try {
+          await request("/api/admins", {
+            method:"POST",
+            body:JSON.stringify({userId:person.userId})
+          });
+
+          message(person.name + "-ը նշանակվեց ադմին։");
+          await renderHostPanelAsync();
+
+        } catch (error) {
+          alert(error.message);
+        }
+      };
+
+      actions.appendChild(promote);
+      row.appendChild(actions);
+    }
+
+    box.appendChild(row);
+  });
+
+  admins.forEach(person => {
+    const row = document.createElement("div");
+    row.className = "person";
+
+    const title = document.createElement("div");
+    title.className = "personName";
+    title.textContent = person.name + " — Ադմին";
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Հեռացնել ադմինությունից";
+
+    remove.onclick = async () => {
+      if (!confirm("Հեռացնե՞լ այս մարդու ադմինի իրավունքը։")) return;
+
+      try {
+        await request("/api/admins/" + encodeURIComponent(person.userId), {
+          method:"DELETE"
+        });
+
+        await renderHostPanelAsync();
+
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+
+    row.append(title, remove);
+    $("hostAdmins").appendChild(row);
+  });
+
+  if (!admins.length) {
+    $("hostAdmins").textContent = "Դեռ ադմիններ չկան։";
+  }
+}
+
+async function renderHostPanelAsync() {
+  await refreshParticipants();
+  const admins = await refreshAdmins();
+
+  // Ադմինների թարմացված ցանկը վերցվում է սերվերից։
+  currentParticipants = currentParticipants.map(p => ({
+    ...p,
+    role: admins.includes(p.userId) && p.role !== "owner"
+      ? "admin"
+      : p.role
+  }));
+
+  renderHostPanel();
+}
+
+$("manageBtn").onclick = async () => {
+  try {
+    await renderHostPanelAsync();
+    $("manageModal").classList.remove("hidden");
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+$("manageRefresh").onclick = async () => {
+  try {
+    await renderHostPanelAsync();
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+$("manageClose").onclick = () => {
+  $("manageModal").classList.add("hidden");
+};
+
+// Ադմինի և HOST-ի մոդերացիա
+function renderModerationPanel() {
+  const box = $("moderateParticipants");
+  box.replaceChildren();
+
+  const targets = currentParticipants.filter(
+    p => p.role === "viewer" && p.userId !== userId
+  );
+
+  if (!targets.length) {
+    box.textContent = "Սովորական մասնակիցներ այս պահին չկան։";
+    return;
+  }
+
+  targets.forEach(person => {
+    const row = document.createElement("div");
+    row.className = "person";
+
+    const title = document.createElement("div");
+    title.className = "personName";
+    title.textContent = person.name + " — Մասնակից";
+
+    const actions = document.createElement("div");
+    actions.className = "personActions";
+
+    const kick = document.createElement("button");
+    kick.className = "secondary";
+    kick.textContent = "Հեռացնել LIVE-ից";
+
+    kick.onclick = async () => {
+      if (!confirm("Հեռացնե՞լ մասնակցին LIVE-ից։")) return;
+
+      try {
+        await request("/api/kick", {
+          method:"POST",
+          body:JSON.stringify({userId:person.userId})
+        });
+
+        await refreshParticipants();
+        renderModerationPanel();
+
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+
+    const ban = document.createElement("button");
+    ban.className = "danger";
+    ban.textContent = "Արգելափակել";
+
+    ban.onclick = async () => {
+      if (!confirm("Արգելափակե՞լ այս մասնակցին։ Նա չի կարողանա նորից միանալ այս նույն User ID-ով։")) return;
+
+      try {
+        await request("/api/ban", {
+          method:"POST",
+          body:JSON.stringify({userId:person.userId})
+        });
+
+        await refreshParticipants();
+        renderModerationPanel();
+
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+
+    actions.append(kick, ban);
+    row.append(title, actions);
+    box.appendChild(row);
+  });
+}
+
+$("moderateBtn").onclick = async () => {
+  try {
+    await refreshParticipants();
+    renderModerationPanel();
+    $("moderateModal").classList.remove("hidden");
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+$("moderateRefresh").onclick = async () => {
+  try {
+    await refreshParticipants();
+    renderModerationPanel();
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+$("moderateClose").onclick = () => {
+  $("moderateModal").classList.add("hidden");
+};
+
+})();
+</script>
 </body>
 </html>
